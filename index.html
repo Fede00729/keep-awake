@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keep Awake</title>
+  <meta name="description" content="Mantené tu Mac despierta mientras esta pestaña esté abierta. Con helper opcional para que Teams siga en Disponible.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%2316a34a'/%3E%3Cpath d='M32 14v18' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M20 22a16 16 0 1 0 24 0' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Keep Awake</span>
+    <button id="theme" class="ghost" type="button" aria-label="Cambiar tema">◐</button>
+  </header>
+
+  <main>
+    <section class="card hero" aria-live="polite">
+      <button id="toggle" class="toggle" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg>
+        <span id="toggle-label">Activar</span>
+      </button>
+
+      <div class="status">
+        <span id="pill" class="pill off"><span class="dot"></span><span id="pill-text">Inactivo</span></span>
+        <div id="elapsed" class="elapsed">00:00:00</div>
+        <div id="method" class="muted">La Mac se comporta normal.</div>
+      </div>
+
+      <div id="warning" class="banner warn" hidden></div>
+      <div id="error" class="banner err" hidden></div>
+    </section>
+
+    <section class="card">
+      <h2>Qué hace esta página</h2>
+      <ul class="checks">
+        <li class="ok"><b>La pantalla no se apaga</b> y la Mac no se suspende ni se bloquea mientras la pestaña esté visible y activada.</li>
+        <li class="ok"><b>Recupera el lock solo</b> cuando volvés a la pestaña (el navegador lo suelta al ocultarla o minimizarla).</li>
+        <li class="no"><b>No puede mantener Teams en verde.</b> Teams pasa a Ausente tras ~5 min sin teclado ni mouse a nivel sistema, y una página web no puede generar actividad del sistema. Mirá abajo.</li>
+      </ul>
+      <p class="muted small">Tip: dejá esta pestaña en su propia ventana y no la minimices. Podés tapar la ventana con otras, pero si la minimizás o cambiás de pestaña, el lock se pausa.</p>
+    </section>
+
+    <section class="card" id="teams">
+      <h2>Teams en verde: helper local (opcional)</h2>
+      <p>Teams en Mac mide la inactividad del sistema con <code>CGEventSourceSecondsSinceLastEventType</code>. Ni el Wake Lock ni <code>caffeinate</code> resetean ese contador: lo comprobé midiéndolo. Lo único que lo resetea es un evento de entrada real, y eso solo lo puede hacer un programa local con permiso de Accesibilidad.</p>
+      <p>Por eso hay un script chico. Si pasan 2 minutos sin que toques la Mac, mueve el puntero 1 px y lo devuelve. Si la estás usando, no hace nada. Además evita la suspensión mientras corre.</p>
+
+      <ol class="steps">
+        <li>Abrí <b>Terminal</b> y pegá esto:
+          <div class="cmd">
+            <code id="cmd"></code>
+            <button id="copy" class="ghost" type="button">Copiar</button>
+          </div>
+        </li>
+        <li>La primera vez te pide <b>Accesibilidad</b> para Terminal. Activalo en Ajustes y el script arranca solo.</li>
+        <li>Dejá la ventana abierta. <kbd>Ctrl</kbd>+<kbd>C</kbd> lo frena.</li>
+      </ol>
+      <p class="muted small">¿Preferís leerlo antes? <a href="teams-green.sh" download>Descargá teams-green.sh</a> y corrélo con <code>bash teams-green.sh</code>. Tené en cuenta que en algunas empresas las políticas no permiten estas herramientas: revisá la tuya.</p>
+    </section>
+  </main>
+
+  <footer class="muted small">Funciona en Chrome, Edge y Safari 16.4+ (Wake Lock API). En navegadores más viejos usa un video mudo en loop como fallback.</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
