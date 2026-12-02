@@ -94,13 +94,20 @@
       hideBanner(ui.warning);
       hideBanner(ui.error);
       render();
+      announce();
       return;
     }
     enabled = true;
     startedAt = Date.now();
     timer = setInterval(render, 1000);
     render();
+    announce();
     await acquire();
+  }
+
+  // teams.js escucha esto para prender o apagar la presencia en Teams.
+  function announce() {
+    document.dispatchEvent(new CustomEvent('keepawake:change', { detail: { enabled } }));
   }
 
   function onVisibility() {

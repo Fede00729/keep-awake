@@ -26,6 +26,7 @@
         <span id="pill" class="pill off"><span class="dot"></span><span id="pill-text">Inactivo</span></span>
         <div id="elapsed" class="elapsed">00:00:00</div>
         <div id="method" class="muted">La Mac se comporta normal.</div>
+        <div id="teams-line" class="teams-line" hidden></div>
       </div>
 
       <div id="warning" class="banner warn" hidden></div>
@@ -37,15 +38,39 @@
       <ul class="checks">
         <li class="ok"><b>La pantalla no se apaga</b> y la Mac no se suspende ni se bloquea mientras la pestaña esté visible y activada.</li>
         <li class="ok"><b>Recupera el lock solo</b> cuando volvés a la pestaña (el navegador lo suelta al ocultarla o minimizarla).</li>
-        <li class="no"><b>No puede mantener Teams en verde.</b> Teams pasa a Ausente tras ~5 min sin teclado ni mouse a nivel sistema, y una página web no puede generar actividad del sistema. Mirá abajo.</li>
+        <li class="ok"><b>Mantiene Teams en Disponible</b> si conectás tu cuenta de Microsoft 365 (abajo), usando la API oficial de presencia.</li>
       </ul>
       <p class="muted small">Tip: dejá esta pestaña en su propia ventana y no la minimices. Podés tapar la ventana con otras, pero si la minimizás o cambiás de pestaña, el lock se pausa.</p>
     </section>
 
     <section class="card" id="teams">
-      <h2>Teams en verde: helper local (opcional)</h2>
-      <p>Teams en Mac mide la inactividad del sistema con <code>CGEventSourceSecondsSinceLastEventType</code>. Ni el Wake Lock ni <code>caffeinate</code> resetean ese contador: lo comprobé midiéndolo. Lo único que lo resetea es un evento de entrada real, y eso solo lo puede hacer un programa local con permiso de Accesibilidad.</p>
-      <p>Por eso hay un script chico. Si pasan 2 minutos sin que toques la Mac, mueve el puntero 1 px y lo devuelve. Si la estás usando, no hace nada. Además evita la suspensión mientras corre.</p>
+      <h2>Teams en verde</h2>
+      <p>Teams pasa a Ausente tras ~5 min sin teclado ni mouse, y una web no puede simular esa actividad. Lo que sí puede es usar la API oficial de presencia de Microsoft: abre su propia sesión en <b>Disponible</b> y la renueva cada 2 minutos. Microsoft combina las sesiones así: <b>Disponible le gana a Ausente</b>. Una reunión (Ocupado) o No molestar siguen teniendo prioridad.</p>
+
+      <div id="ms-setup" class="banner warn" hidden>Esta copia de Keep Awake todavía no tiene configurada la app de Microsoft: falta el <code>clientId</code> en <code>config.js</code> (ver README). Mientras tanto, usá el helper local de abajo.</div>
+
+      <div id="ms-signed-out" hidden>
+        <button id="ms-login" class="primary" type="button">Conectar cuenta de Microsoft</button>
+        <p class="muted small">Solo cuentas de trabajo o escuela (Microsoft 365). Permiso que pide: leer y cambiar tu presencia. La sesión queda guardada en este navegador; no hay servidor de por medio.</p>
+      </div>
+
+      <div id="ms-signed-in" hidden>
+        <div class="row">
+          <span>Conectado como <b id="ms-account"></b></span>
+          <button id="ms-logout" class="ghost" type="button">Desconectar</button>
+        </div>
+        <p id="ms-state" class="muted"></p>
+        <p class="muted small">Funciona mientras la página esté abierta y la Mac despierta, aunque la pestaña quede en segundo plano. La sesión de Microsoft dura hasta 24 h; después te pide conectar de nuevo.</p>
+      </div>
+
+      <div id="ms-error" class="banner err" hidden></div>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary><b>Alternativa: helper local</b> <span class="muted">para cuentas personales o si tu empresa bloquea la app</span></summary>
+      <p>Teams en Mac mide la inactividad del sistema con <code>CGEventSourceSecondsSinceLastEventType</code>. Ese contador solo lo resetea un evento de entrada real, y eso solo lo puede generar un programa local con permiso de Accesibilidad.</p>
+      <p>Este script chico mueve el puntero 1 px y lo devuelve si pasan 2 minutos sin que toques la Mac. Si la estás usando, no hace nada. Además evita la suspensión mientras corre.</p>
 
       <ol class="steps">
         <li>Abrí <b>Terminal</b> y pegá esto:
@@ -58,11 +83,14 @@
         <li>Dejá la ventana abierta. <kbd>Ctrl</kbd>+<kbd>C</kbd> lo frena.</li>
       </ol>
       <p class="muted small">¿Preferís leerlo antes? <a href="teams-green.sh" download>Descargá teams-green.sh</a> y corrélo con <code>bash teams-green.sh</code>. Tené en cuenta que en algunas empresas las políticas no permiten estas herramientas: revisá la tuya.</p>
+      </details>
     </section>
   </main>
 
   <footer class="muted small">Funciona en Chrome, Edge y Safari 16.4+ (Wake Lock API). En navegadores más viejos usa un video mudo en loop como fallback.</footer>
 
+  <script src="config.js"></script>
   <script src="app.js"></script>
+  <script src="teams.js"></script>
 </body>
 </html>

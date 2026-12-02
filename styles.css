@@ -221,6 +221,34 @@ a { color: var(--accent); }
 
 .ghost:hover { border-color: var(--muted); }
 
+.primary {
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 10px;
+  padding: 10px 18px;
+  font: 600 1rem/1.2 inherit;
+  cursor: pointer;
+  margin-bottom: 8px;
+}
+
+.primary:hover { filter: brightness(1.06); }
+.primary:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.teams-line { font-weight: 600; color: var(--accent); }
+
+details summary { cursor: pointer; list-style-position: outside; }
+details[open] summary { margin-bottom: 12px; }
+
 footer { padding-top: 20px; padding-bottom: 32px; text-align: center; }
 
 .nosleep-video {

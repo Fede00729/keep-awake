@@ -1,6 +1,6 @@
 # Keep Awake
 
-Una web chiquita que mantiene tu Mac despierta mientras la pestaña esté abierta. Trae un helper opcional para que Microsoft Teams no te ponga en "Ausente".
+Una web chiquita que mantiene tu Mac despierta mientras la pestaña esté abierta. Y, si conectás tu cuenta de Microsoft 365, mantiene Teams en "Disponible".
 
 **Usala acá → https://fede00729.github.io/keep-awake/**
 
@@ -12,11 +12,25 @@ Una web chiquita que mantiene tu Mac despierta mientras la pestaña esté abiert
 
 Mientras está activa, la pantalla no se apaga, la Mac no se suspende y no se bloquea.
 
-## ¿Y Teams?
+## Teams en verde
 
-**La página sola no alcanza para mantener Teams en verde.** Teams pasa a "Ausente" después de ~5 minutos sin teclado ni mouse. Lo mide con el contador de inactividad del sistema (`CGEventSourceSecondsSinceLastEventType`). Mantener la pantalla prendida no resetea ese contador, ni con Wake Lock ni con `caffeinate`. Una página web tampoco puede generar actividad de teclado o mouse en el sistema: el navegador no lo permite, y está bien que así sea.
+Teams pasa a "Ausente" después de ~5 minutos sin teclado ni mouse. Una web no puede simular esa actividad, pero sí puede usar la **API oficial de presencia de Microsoft Graph**:
 
-Para eso está el helper local [`teams-green.sh`](teams-green.sh). Abrí Terminal y pegá:
+1. En la página, tocá **Conectar cuenta de Microsoft** e iniciá sesión con tu cuenta de trabajo o escuela.
+2. Tocá **Activar**. La web abre su propia sesión de presencia en "Disponible" (`setPresence`) y la renueva cada 2 minutos.
+3. Microsoft combina las sesiones con la precedencia **No molestar > Ocupado > Disponible > Ausente** ([doc](https://learn.microsoft.com/en-us/graph/cloud-communications-manage-presence-state)). Por eso "Disponible" le gana al "Ausente" por inactividad, y una reunión o No molestar siguen mostrándose bien.
+4. Al tocar **Desactivar**, la web cierra su sesión (`clearPresence`) y Teams vuelve a su comportamiento normal. Si cerrás la pestaña, la sesión vence sola en 10 minutos.
+
+Detalles:
+- Funciona mientras la página esté abierta y la máquina despierta, aunque la pestaña quede en segundo plano. Sirve igual en Windows.
+- Permiso que pide: `Presence.ReadWrite`, delegado y sin aprobación de admin. Igual, muchas empresas bloquean que los usuarios aprueben apps de terceros. En ese caso Microsoft muestra "Se necesita aprobación del administrador": pedíselo a IT o usá el helper local.
+- No funciona con cuentas personales de Microsoft (Teams gratis): la API es solo para cuentas de trabajo o escuela.
+- La sesión de login dura hasta 24 h (límite de Microsoft para apps de una sola página). Después la página pide conectar de nuevo.
+- No hay servidor: el login es OAuth 2.0 con PKCE directo contra Microsoft, y la sesión queda en el `localStorage` de tu navegador.
+
+### Alternativa: helper local (Mac)
+
+Para cuentas personales o empresas que bloquean la app. [`teams-green.sh`](teams-green.sh) simula actividad real. Abrí Terminal y pegá:
 
 ```bash
 curl -fsSL https://fede00729.github.io/keep-awake/teams-green.sh | bash
@@ -24,19 +38,33 @@ curl -fsSL https://fede00729.github.io/keep-awake/teams-green.sh | bash
 
 - La primera vez pide permiso de **Accesibilidad** para Terminal: Ajustes del Sistema → Privacidad y seguridad → Accesibilidad. Sin ese permiso macOS descarta la actividad simulada. El script te abre la pantalla correcta y arranca solo cuando lo activás.
 - Si pasan 2 minutos sin que toques la Mac, mueve el puntero 1 px y lo devuelve. Si la estás usando, no hace nada.
-- También evita la suspensión mientras corre, así que con el helper la página es opcional.
+- También evita la suspensión mientras corre.
 - `Ctrl+C` lo frena. Para cambiar el umbral: `IDLE_THRESHOLD=180 bash teams-green.sh`.
 
-¿Preferís leerlo antes de correrlo? Bajalo, revisalo y corrélo con `bash teams-green.sh`.
-
-> Revisá las políticas de tu empresa antes de usarlo.
+> Revisá las políticas de tu empresa antes de usar cualquiera de las dos opciones.
 
 ## Compatibilidad
 
 | | Chrome / Edge | Safari 16.4+ | Navegadores viejos |
 |---|---|---|---|
 | Mantener la pantalla prendida | ✅ Screen Wake Lock API | ✅ Screen Wake Lock API | ⚠️ Video mudo en loop (best effort) |
-| Teams en verde | ❌ Necesita el helper | ❌ Necesita el helper | ❌ Necesita el helper |
+| Teams en verde (cuenta de trabajo) | ✅ API de presencia | ✅ API de presencia | ✅ API de presencia |
+| Teams en verde (cuenta personal) | Helper local | Helper local | Helper local |
+
+## Configurar Teams (una vez, quien hace el deploy)
+
+La integración necesita una app registrada en Microsoft Entra. Es gratis y lleva unos 3 minutos:
+
+1. Entrá a https://entra.microsoft.com → **Applications → App registrations → New registration**.
+2. **Name:** `Keep Awake`.
+3. **Supported account types:**
+   - *Accounts in this organizational directory only*: solo tu empresa. Poné el **Directory (tenant) ID** en `tenant` de `config.js`.
+   - *Accounts in any organizational directory (Multitenant)*: cualquier empresa. Dejá `tenant: 'organizations'`. Cada empresa puede bloquearla según sus políticas de consentimiento.
+4. **Redirect URI:** plataforma **Single-page application (SPA)**, URL `https://fede00729.github.io/keep-awake/`. Después, en *Authentication*, agregá también `http://localhost:8765/` para probar en local.
+5. **API permissions → Add a permission → Microsoft Graph → Delegated → `Presence.ReadWrite`**.
+6. Copiá el **Application (client) ID** en `clientId` de [`config.js`](config.js) y hacé push.
+
+Si tu cuenta de trabajo no tiene permiso para registrar apps, pedíselo a IT, o registrala desde un tenant propio (por ejemplo, el de una cuenta gratis de Azure) como multi-tenant.
 
 ## Desarrollo local
 
@@ -64,7 +92,7 @@ El repo trae [`.github/workflows/pages.yml`](.github/workflows/pages.yml), que p
 2. En **Settings → Pages → Build and deployment**, elegí **Source: GitHub Actions**.
 3. Hacé push a `main`. La URL queda en `https://<tu-usuario>.github.io/<repo>/`.
 
-Si lo forkeás, actualizá la URL del comando `curl` en este README y en el encabezado de `teams-green.sh`. La página arma el comando sola a partir de su propia URL.
+Si lo forkeás, registrá tu propia app de Entra (sección anterior) con tu URL como redirect URI, y actualizá la URL del comando `curl` en este README y en el encabezado de `teams-green.sh`. La página arma el comando sola a partir de su propia URL.
 
 ## Archivos
 
@@ -72,6 +100,8 @@ Si lo forkeás, actualizá la URL del comando `curl` en este README y en el enca
 index.html          página
 styles.css          estilos (modo claro/oscuro automático + botón)
 app.js              Wake Lock, fallback de video, estado y avisos
+teams.js            login con Microsoft (PKCE) y presencia en Teams vía Graph
+config.js           clientId / tenant de la app de Entra
 assets/blank.mp4    video negro de 1 KB para el fallback
 teams-green.sh      helper local opcional para Teams
 ```
